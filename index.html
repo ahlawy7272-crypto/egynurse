@@ -3,18 +3,18 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>صور قائمة الأدوية | Drug List Images</title>
-<meta name="description" content="مرجع تمريضي مصري: 234 دواء بالصور والشرح والجرعات والتحضير والبدائل المشهورة في مصر">
-<meta property="og:title" content="قائمة الأدوية بالصور والشرح">
+<title>Egynurse | مرجع التمريض المصري</title>
+<meta name="description" content="Egynurse — مرجع تمريضي مصري: 234 دواء بالصور والشرح والجرعات والتحضير والبدائل المشهورة في مصر">
+<meta property="og:title" content="Egynurse | مرجع التمريض المصري">
 <meta property="og:description" content="234 دواء في 10 أقسام: صور عبوات مصرية، شرح تمريضي، جرعات، تحضير، وبدائل مشهورة في مصر">
 <meta property="og:type" content="website">
-<meta property="og:image" content="https://ahlawy7272-crypto.github.io/drug-list/assets/og.jpg">
+<meta property="og:image" content="https://ahlawy7272-crypto.github.io/egynurse/assets/og.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#003333">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="مرجع التمريض">
+<meta name="apple-mobile-web-app-title" content="Egynurse">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="apple-touch-icon" href="assets/icon-192.png">
 <link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png">
@@ -31,6 +31,8 @@ html{background:#0b2a24} html:has(body.light){background:#f3efe0}
 body{margin:0;padding:0 14px 120px;background:linear-gradient(160deg,var(--bg2),#003d3d);color:var(--txt);font-family:var(--font-body);font-size:15px;line-height:1.75;min-height:100vh}
 body.light{background:linear-gradient(160deg,#f6f2e4,#e6efe7);--card:#fffdf6;--card2:#eef3ec;--line:#cfdcd2;--gold:#7c4d00;--txt:#16352f;--mut:#5b6f66;--teal:#0e8a7d}
 .w{max-width:760px;margin:0 auto}
+.brand{display:flex;align-items:center;gap:8px;font-family:var(--font-head);font-weight:800;font-size:20px;color:var(--gold)}
+.brand img{width:38px;height:38px;border-radius:10px}
 .bknav{position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:8px;justify-content:space-between;padding:8px 2px;margin:0 0 4px;background:var(--bg2)}
 body.light .bknav{background:linear-gradient(#f6f2e4,rgba(0,0,0,0))}
 .bknav .lk{font-family:inherit;font-size:13px;color:var(--gold);border:1.5px solid var(--gold);border-radius:999px;padding:5px 12px;text-decoration:none;white-space:nowrap;background:var(--card)}
@@ -303,7 +305,7 @@ body.light .calcerr{color:#b42318;background:#fff0ef}
 <body>
 <div class="w">
   <div class="bknav">
-    <div class="lks"><button class="tg" id="burger" aria-label="القائمة الجانبية">☰</button></div>
+    <div class="lks"><button class="tg" id="burger" aria-label="القائمة الجانبية">☰</button></div><div class="brand"><img src="data:image/png;base64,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" alt="Egynurse logo"><span class="en">Egynurse</span></div>
     <button class="tg" id="tg" aria-label="تبديل الوضع الليلي">☀️</button>
   </div>
   <div id="catView">
@@ -364,7 +366,7 @@ body.light .calcerr{color:#b42318;background:#fff0ef}
   <div id="lb" hidden><button class="lbclose" id="lbClose" aria-label="إغلاق"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13"/></svg></button><img id="lbImg" alt=""><div class="lbcap en" id="lbCap"></div></div>
 </div>
 <div id="drawerWrap" hidden><div id="drawerBg"></div><nav id="drawer" aria-label="القائمة الجانبية">
-<h2>مرجع التمريض</h2><p class="dsub">أدوية وإجراءات وحسابات — كلها في مكان واحد</p>
+<h2><span class="en">Egynurse</span></h2><p class="dsub">أدوية وإجراءات وحسابات — كلها في مكان واحد</p>
 <button class="ditem" id="dHome">🏠 الرئيسية</button>
 <button class="ditem" id="dFav">⭐ المفضلة<span class="dcnt" id="favCnt">0</span></button>
 <div class="dhead">🕐 آخر ما فتحت</div><div id="dRecent"></div>
@@ -621,7 +623,7 @@ async function openExp(card,fromHistory){
   document.getElementById('expBack').addEventListener('click',function(){ if(expPushed) history.back(); else closeExp(); });
   document.getElementById('expShare').addEventListener('click',function(){
     const url=location.origin+location.pathname+'?drug='+slug;
-    const data={title:d.arabic+' — '+d.brand,text:'شرح '+d.arabic+' ('+d.brand+') من قائمة الأدوية',url:url};
+    const data={title:d.arabic+' — '+d.brand,text:'شرح '+d.arabic+' ('+d.brand+') من Egynurse',url:url};
     if(navigator.share) navigator.share(data).catch(function(){});
     else if(navigator.clipboard) navigator.clipboard.writeText(url).then(function(){document.getElementById('expShare').textContent='اتنسخ اللينك ✓';});
   });
@@ -1636,7 +1638,7 @@ document.getElementById('dCalcs').addEventListener('click',function(){closeDrawe
 document.getElementById('dFav').addEventListener('click',function(){closeDrawer();if(inExp)closeExp();showFav();});
 document.getElementById('dTheme').addEventListener('click',function(){setTheme(!document.body.classList.contains('light'));});
 document.getElementById('dPush').addEventListener('click',function(){closeDrawer();if(window.enablePush)window.enablePush();else alert('إشعارات التحديث شغالة من نسخة الموقع المثبتة، مش من الملف الأوفلاين.');});
-document.getElementById('dShare').addEventListener('click',function(){const url=location.origin+location.pathname;const data={title:'قائمة الأدوية',text:'مرجع أدوية تمريضي: صور وشرح وبدائل مصرية',url:url};if(navigator.share)navigator.share(data).catch(function(){});else if(navigator.clipboard)navigator.clipboard.writeText(url);});
+document.getElementById('dShare').addEventListener('click',function(){const url=location.origin+location.pathname;const data={title:'Egynurse',text:'Egynurse — مرجع تمريضي مصري: أدوية وإجراءات وحسابات',url:url};if(navigator.share)navigator.share(data).catch(function(){});else if(navigator.clipboard)navigator.clipboard.writeText(url);});
 paintFavs();
 document.querySelectorAll('.drug.explainable').forEach(function(card){
   card.addEventListener('click',function(){openExp(card);});
@@ -1711,7 +1713,7 @@ window.addEventListener('popstate',function(e){restore(e.state&&e.state.view?e.s
 (function(){
   // Auto-update: new SW activates itself; page reloads once on takeover.
   // Version mismatch forces an update check + one cache-busting reload.
-  var BUILD='b6d72ff288cb', reg=null, reloading=false;
+  var BUILD='ddaffce58902', reg=null, reloading=false;
   var hadController=('serviceWorker' in navigator)&&!!navigator.serviceWorker.controller;
   function reloadOnce(){
     if(reloading)return; reloading=true; location.reload();
