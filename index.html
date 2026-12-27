@@ -1737,7 +1737,7 @@ window.addEventListener('popstate',function(e){restore(e.state&&e.state.view?e.s
 (function(){
   // Auto-update: new SW activates itself; page reloads once on takeover.
   // Version mismatch forces an update check + one cache-busting reload.
-  var BUILD='77ab94ad934b', reg=null, reloading=false;
+  var BUILD='2eee81664962', reg=null, reloading=false;
   var hadController=('serviceWorker' in navigator)&&!!navigator.serviceWorker.controller;
   function reloadOnce(){
     if(reloading)return; reloading=true; location.reload();
@@ -1819,6 +1819,38 @@ window.addEventListener('popstate',function(e){restore(e.state&&e.state.view?e.s
       a.onerror=reject; document.head.appendChild(a);
     });
   }
+  function registerToken(token){
+    // Store token in Firestore (write-only rules) so the sender can
+    // subscribe it to the egynurse-updates topic and actually send.
+    // Token alone in localStorage can never receive a broadcast.
+    var enc=new TextEncoder().encode(token);
+    return crypto.subtle.digest('SHA-256',enc).then(function(buf){
+      var id=Array.from(new Uint8Array(buf)).map(function(b){return b.toString(16).padStart(2,'0')}).join('');
+      var url='https://firestore.googleapis.com/v1/projects/'+cfg().projectId+'/databases/(default)/documents/pushTokens/'+id+'?key='+encodeURIComponent(cfg().apiKey);
+      return fetch(url,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({fields:{
+        token:{stringValue:token},
+        updatedAt:{timestampValue:new Date().toISOString()},
+        platform:{stringValue:'web'}
+      }})});
+    }).then(function(r){return r.ok;}).catch(function(){return false;});
+  }
+  // If permission already granted (e.g. enabled before token storage
+  // existed, or token rotated), silently refresh + register on load.
+  if(cfg()&&vapid()&&('Notification' in window)&&Notification.permission==='granted'&&('serviceWorker' in navigator)){
+    loadSdk().then(function(){
+      if(!firebase.apps.length)firebase.initializeApp(cfg());
+      var m=firebase.messaging();
+      m.onMessage(function(payload){
+        var n=(payload&&payload.notification)||{};
+        toast('🔔 '+(n.title||'تحديث جديد')+(n.body?' — '+n.body:''));
+      });
+      return navigator.serviceWorker.ready.then(function(reg){
+        return m.getToken({vapidKey:vapid(),serviceWorkerRegistration:reg});
+      });
+    }).then(function(token){
+      if(token){try{localStorage.setItem('push-token',token);}catch(e){} registerToken(token); paint();}
+    }).catch(function(){});
+  }
   window.enablePush=function(){
     if(!cfg()||!vapid()){
       toast('🔔 إشعارات التحديث لسه بتتجهز، وهتتفعل قريب. لحد ما تجهز، أي تحديث هيظهر لك تنبيه جوه الموقع أول ما تفتحه.');
@@ -1846,7 +1878,9 @@ window.addEventListener('popstate',function(e){restore(e.state&&e.state.view?e.s
       }).then(function(token){
         if(token){
           try{localStorage.setItem('push-token',token);}catch(e){}
-          toast('✅ إشعارات التحديث اتفعّلت، هننبهك أول ما ينزل تحديث جديد.');
+          return registerToken(token).then(function(ok){
+            toast(ok?'✅ إشعارات التحديث اتفعّلت، هننبهك أول ما ينزل تحديث جديد.':'⚠️ الإذن اتفعّل لكن تسجيل الجهاز لسه ما كملش، افتح الموقع تاني بعد شوية.');
+          });
         }else{
           toast('معرفناش نفعّل الإشعارات دلوقتي، جرّب تاني بعد شوية.');
         }
