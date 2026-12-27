@@ -1,0 +1,27 @@
+name: Send update push
+on:
+  workflow_dispatch:
+    inputs:
+      title: {description: 'Notification title', required: true, default: 'Egynurse — تحديث جديد'}
+      body: {description: 'Notification body', required: true, default: 'فيه جديد على الموقع، افتحه عشان تشوفه'}
+      url: {description: 'Open URL', required: false, default: 'https://ahlawy7272-crypto.github.io/egynurse/?view=tips'}
+  push:
+    branches: [main]
+    paths: ['version.json']
+permissions:
+  contents: read
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install --quiet firebase-admin
+      - name: Send FCM push to topic
+        env:
+          FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
+          PUSH_TITLE: ${{ inputs.title }}
+          PUSH_BODY: ${{ inputs.body }}
+          PUSH_URL: ${{ inputs.url }}
+        run: python .github/scripts/send_push.py
