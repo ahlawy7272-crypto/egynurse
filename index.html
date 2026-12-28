@@ -311,6 +311,17 @@ body.light .calcerr{color:#b42318;background:#fff0ef}
 .calcresult .main{overflow-wrap:anywhere}
 .calcbtn{max-width:100%;overflow-wrap:anywhere}
 
+
+/* Text-to-speech: select any text -> floating listen/stop pill */
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+#ttsBar{position:fixed;z-index:420;inset-inline-end:16px;bottom:calc(92px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:8px;max-width:calc(100vw - 32px)}
+#ttsBar[hidden]{display:none!important}
+#ttsBtn,#ttsStop{font-family:inherit;font-weight:800;min-height:52px;border-radius:999px;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.38);touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+#ttsBtn{border:2px solid var(--gold);background:var(--gold);color:#003333;font-size:17px;padding:10px 22px}
+body.light #ttsBtn{color:#fff}
+#ttsStop{border:2px solid #ff7a70;background:#7a1710;color:#fff;font-size:15px;padding:10px 18px}
+#ttsBtn:active,#ttsStop:active{transform:scale(.97)}
+@media(min-width:1024px){#ttsBar{bottom:28px}}
 /* Splash / loading screen: Mohamed's Egynurse logo on its cream background,
    shown immediately, fades out once the page is ready */
 #splash{position:fixed;inset:0;z-index:9999;background:#f9f7eb;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;transition:opacity .45s ease}
@@ -389,6 +400,7 @@ body.light .calcerr{color:#b42318;background:#fff0ef}
   <div id="expView" hidden></div>
   <div id="lb" hidden><button class="lbclose" id="lbClose" aria-label="إغلاق"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13"/></svg></button><img id="lbImg" alt=""><div class="lbcap en" id="lbCap"></div></div>
 </div>
+<div id="ttsBar" hidden><button id="ttsBtn" type="button" aria-label="اسمع النص المحدد">🔊 اسمع</button><button id="ttsStop" type="button" hidden aria-label="إيقاف النطق">⏹ إيقاف</button><span id="ttsStatus" class="sr-only" aria-live="polite"></span></div>
 <div id="drawerWrap" hidden><div id="drawerBg"></div><nav id="drawer" aria-label="القائمة الجانبية">
 <h2><span class="en">Egynurse</span></h2><p class="dsub">أدوية وإجراءات وحسابات — كلها في مكان واحد</p>
 <button class="ditem" id="dHome">🏠 الرئيسية</button>
@@ -1620,6 +1632,107 @@ document.getElementById('calcsBack').addEventListener('click',showCats);
 document.getElementById('calcSearch').addEventListener('input',function(e){document.getElementById('calcSearchClear').hidden=!e.target.value;renderCalcs();});
 document.getElementById('calcSearchClear').addEventListener('click',function(){const i=document.getElementById('calcSearch');i.value='';this.hidden=true;renderCalcs();i.focus();});
 
+
+/* ---- Text-to-speech for selected text (Arabic / English auto-detect) ---- */
+(function(){
+  const bar=document.getElementById('ttsBar'),btn=document.getElementById('ttsBtn'),
+        stopBtn=document.getElementById('ttsStop'),status=document.getElementById('ttsStatus');
+  if(!bar||!btn||!('speechSynthesis' in window)||!('SpeechSynthesisUtterance' in window))return;
+  let selectedText='',speaking=false,hideTimer=null,voices=[];
+  function loadVoices(){try{voices=window.speechSynthesis.getVoices()||[];}catch(e){voices=[];}}
+  loadVoices();
+  if(window.speechSynthesis.addEventListener)window.speechSynthesis.addEventListener('voiceschanged',loadVoices);
+  function clean(t){return String(t||'').replace(/[‎‏‪-‮]/g,' ').replace(/\s+/g,' ').trim();}
+  function currentSelection(){
+    const ae=document.activeElement;
+    if(ae&&(ae.tagName==='INPUT'||ae.tagName==='TEXTAREA')&&typeof ae.selectionStart==='number'&&ae.selectionEnd>ae.selectionStart)
+      return clean(ae.value.slice(ae.selectionStart,ae.selectionEnd));
+    const sel=window.getSelection?window.getSelection():null;
+    if(!sel||sel.isCollapsed||!sel.rangeCount)return '';
+    const node=sel.anchorNode;
+    if(node&&bar.contains(node.nodeType===1?node:node.parentElement))return selectedText;
+    return clean(sel.toString());
+  }
+  function show(){bar.hidden=false;}
+  function hide(){if(!speaking)bar.hidden=true;}
+  function refresh(){
+    if(speaking)return;
+    const t=currentSelection();
+    if(t&&t.length>=2){selectedText=t;btn.hidden=false;stopBtn.hidden=true;show();}
+    else{selectedText='';hide();}
+  }
+  function schedule(){clearTimeout(hideTimer);hideTimer=setTimeout(refresh,120);}
+  document.addEventListener('selectionchange',schedule);
+  document.addEventListener('mouseup',schedule);
+  document.addEventListener('touchend',function(){setTimeout(refresh,180);},{passive:true});
+  document.addEventListener('keyup',schedule);
+  function pickVoice(lang){
+    if(!voices.length)loadVoices();
+    const pref=lang==='ar-EG'?['ar-eg','ar']:['en-us','en-gb','en'];
+    for(const p of pref){const v=voices.find(function(x){return (x.lang||'').toLowerCase().replace('_','-').indexOf(p)===0;});if(v)return v;}
+    return null;
+  }
+  function segments(text){
+    /* Split mixed Arabic/English into script runs so each part gets its own
+       voice; digits/punctuation stay with the run before them. */
+    const runs=[];let cur='',curLang=null;
+    for(const ch of text){
+      let lang=null;
+      if(/[؀-ۿݐ-ݿࢠ-ࣿ]/.test(ch))lang='ar-EG';
+      else if(/[A-Za-z]/.test(ch))lang='en-US';
+      if(lang&&curLang&&lang!==curLang){if(clean(cur))runs.push({text:clean(cur),lang:curLang});cur='';}
+      if(lang)curLang=lang;
+      cur+=ch;
+    }
+    if(clean(cur))runs.push({text:clean(cur),lang:curLang||'ar-EG'});
+    /* Merge tiny runs (single words/abbreviations) into neighbours and chunk
+       long runs at sentence ends so phone engines do not cut off. */
+    const merged=[];
+    runs.forEach(function(r){
+      const prev=merged[merged.length-1];
+      if(prev&&(r.text.length<3||prev.text.length<3)&&prev.lang===r.lang)prev.text+=' '+r.text;
+      else merged.push({text:r.text,lang:r.lang});
+    });
+    const out=[];
+    merged.forEach(function(r){
+      let rest=r.text;
+      while(rest.length>190){
+        let cut=Math.max(rest.lastIndexOf('. ',190),rest.lastIndexOf('؟',190),rest.lastIndexOf('! ',190),rest.lastIndexOf('،',190),rest.lastIndexOf(' ',190));
+        if(cut<60)cut=190;
+        out.push({text:clean(rest.slice(0,cut+1)),lang:r.lang});rest=rest.slice(cut+1);
+      }
+      if(clean(rest))out.push({text:clean(rest),lang:r.lang});
+    });
+    return out;
+  }
+  function setSpeaking(on){
+    speaking=on;btn.hidden=on;stopBtn.hidden=!on;bar.hidden=false;
+    status.textContent=on?'جاري نطق النص المحدد':'';
+  }
+  function speak(){
+    const text=clean(selectedText||currentSelection());
+    if(!text)return;
+    window.speechSynthesis.cancel();
+    const parts=segments(text);
+    if(!parts.length)return;
+    setSpeaking(true);
+    let remaining=parts.length;
+    parts.forEach(function(part){
+      const u=new SpeechSynthesisUtterance(part.text);
+      u.lang=part.lang;u.rate=0.95;u.pitch=1;
+      const v=pickVoice(part.lang);if(v)u.voice=v;
+      u.onend=u.onerror=function(){remaining--;if(remaining<=0){setSpeaking(false);refresh();}};
+      window.speechSynthesis.speak(u);
+    });
+  }
+  function stop(){window.speechSynthesis.cancel();setSpeaking(false);refresh();}
+  /* pointerdown preventDefault keeps the phone selection alive until click */
+  [btn,stopBtn].forEach(function(b){b.addEventListener('pointerdown',function(e){e.preventDefault();});});
+  btn.addEventListener('click',function(e){e.preventDefault();speak();});
+  stopBtn.addEventListener('click',function(e){e.preventDefault();stop();});
+  document.addEventListener('keydown',function(e){if(e.key==='Escape'&&speaking)stop();});
+  window.addEventListener('pagehide',function(){if(speaking)window.speechSynthesis.cancel();});
+})();
 /* drawer + favourites + recent */
 const drawerWrap=document.getElementById('drawerWrap');
 function lsGet(k,d){try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}}
@@ -1737,7 +1850,7 @@ window.addEventListener('popstate',function(e){restore(e.state&&e.state.view?e.s
 (function(){
   // Auto-update: new SW activates itself; page reloads once on takeover.
   // Version mismatch forces an update check + one cache-busting reload.
-  var BUILD='31ab6688f266', reg=null, reloading=false;
+  var BUILD='c03f9a0ae66c', reg=null, reloading=false;
   var hadController=('serviceWorker' in navigator)&&!!navigator.serviceWorker.controller;
   function reloadOnce(){
     if(reloading)return; reloading=true; location.reload();
