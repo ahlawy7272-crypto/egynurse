@@ -843,7 +843,7 @@ let tipImagesLoaded=false,tipImagesLoading=false;
 function loadTipImages(cb){
   if(tipImagesLoaded||!TIPS.some(function(t){return t.img==='lazy';})){tipImagesLoaded=true;if(cb)cb();return;}
   if(tipImagesLoading)return; tipImagesLoading=true;
-  fetch('data/tips-images.json').then(function(r){return r.json();}).then(function(m){
+  Promise.all([0,1,2,3].map(function(i){return fetch('data/tips-images-'+i+'.json').then(function(r){return r.json();});})).then(function(parts){var m=Object.assign.apply(null,[{}].concat(parts));
     TIPS.forEach(function(t){if(m[t.slug]){t.img=m[t.slug].img;t.img_src=m[t.slug].src||t.img_src;t.img_alt=m[t.slug].alt||t.img_alt;}});
     tipImagesLoaded=true; tipImagesLoading=false; if(cb)cb();
   }).catch(function(){tipImagesLoading=false;});
@@ -2728,7 +2728,7 @@ window.addEventListener('popstate',function(e){restore(e.state&&e.state.view?e.s
 (function(){
   // Auto-update: new SW activates itself; page reloads once on takeover.
   // Version mismatch forces an update check + one cache-busting reload.
-  var BUILD='e3f18477a02c', reg=null, reloading=false;
+  var BUILD='3c5aa18d7779', reg=null, reloading=false;
   var hadController=('serviceWorker' in navigator)&&!!navigator.serviceWorker.controller;
   function reloadOnce(){
     if(reloading)return; reloading=true; location.reload();
